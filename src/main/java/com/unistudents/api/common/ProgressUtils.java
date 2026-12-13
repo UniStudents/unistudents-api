@@ -28,7 +28,7 @@ public class ProgressUtils {
             double _weightedAvgGrade = 0.0;
 
             for (Course course : semester.courses) {
-                ExamGrade latestExamGrade = course.latestExamGrade;
+                ExamGrade latestExamGrade = getCountedExamGrade(course);
 
                 if (latestExamGrade != null && Boolean.TRUE.equals(latestExamGrade.isPassed)) {
                     passedCourses++;
@@ -111,6 +111,27 @@ public class ProgressUtils {
         }
 
         return progress;
+    }
+
+    // A failed attempt to improve a grade does not cancel an earlier pass.
+    private static ExamGrade getCountedExamGrade(Course course) {
+        ExamGrade latest = course.latestExamGrade;
+        if (latest == null || !Boolean.FALSE.equals(latest.isPassed) || course.examGradeHistory == null) {
+            return latest;
+        }
+
+        ExamGrade bestPassed = null;
+        for (ExamGrade exam : course.examGradeHistory) {
+            if (exam == null || !Boolean.TRUE.equals(exam.isPassed)) {
+                continue;
+            }
+            if (bestPassed == null || bestPassed.grade == null
+                    || (exam.grade != null && exam.grade > bestPassed.grade)) {
+                bestPassed = exam;
+            }
+        }
+
+        return bestPassed != null ? bestPassed : latest;
     }
 
     public static DisplayPeriodResult extractDisplayPeriod(String dp) {
